@@ -1,0 +1,10 @@
+cycle,cmd,bank
+0,ACT,0
+31,RD,0
+35,RD,0
+80,PRE,0
+106,ACT,0
+137,WR,0
+160,PRE,0
+190,ACT,1
+221,RD,1

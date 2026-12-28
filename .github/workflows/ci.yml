@@ -19,7 +19,16 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
-      - name: three gates + provenance census
-        run: python -m siliconcheck.audit --domain all
-      - name: selftest
+      - name: selftest (three gates + provenance census)
+        run: python -m siliconcheck selftest
+      - name: legal trace must pass
+        run: python -m siliconcheck trace tests/fixtures/legal.vcd
+      - name: injected violation must fail
+        shell: bash
+        run: |
+          set +e
+          python -m siliconcheck trace tests/fixtures/illegal_trcd.vcd
+          rc=$?
+          test "$rc" = "1" || { echo "expected exit 1, got $rc"; exit 1; }
+      - name: unit tests
         run: python tests/test_selftest.py

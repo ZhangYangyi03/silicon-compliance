@@ -1,0 +1,33 @@
+$date today $end
+$timescale 1ns $end
+$scope module top $end
+$var wire 4 ! cmd [3:0] $end
+$var wire 4 " bank [3:0] $end
+$upscope $end
+$enddefinitions $end
+$dumpvars
+b0 !
+b0 "
+$end
+#0
+b0000 "
+b0001 !
+#1
+b0 !
+#5
+b0000 "
+b0011 !
+#6
+b0 !
+#35
+b0000 "
+b0011 !
+#36
+b0 !
+#80
+b0000 "
+b0010 !
+#81
+b0 !
+#500
+b1001 !

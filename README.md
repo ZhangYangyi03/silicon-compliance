@@ -28,6 +28,39 @@ HBM 国产化缺的不是又一个控制器 RTL，是**能被别人拿去验收�
 
 两个领域各有一个免费工具填这个空。它们共用同一套三道门。
 
+
+## 怎么用（两条命令）
+
+    # HBM3：直接吃仿真波形或模拟器 trace
+    siliconcheck trace wave.vcd
+    siliconcheck trace dram.trace --format simulator --cmd-map enc.json
+    siliconcheck trace bench.csv --sarif out.sarif
+
+    # 光刻：直接吃 GDS
+    siliconcheck mask chip.gds --layer 68
+
+    # 自检（CI 里就是这一条）
+    siliconcheck selftest
+
+退出码是判据：0 合规 / 1 有违规 / 2 读不了 / 3 规则没被负例覆盖。
+把"读不了"和"有违规"分开，是因为这两件事的处理完全不同。
+
+输入管线是 HBM 侧真正的入口，四条路进来同一个出口：
+
+    VCD         Verilator / Icarus / Questa 都能写
+    CSV         cycle,cmd,bank —— 手写激励两行就能喂
+    ramulator2  "<cycle> <CMD> <addr>"
+    DRAMsim3    "<cycle> READ <addr>"
+
+VCD 那一条的边界必须说清楚：VCD 里没有"命令"这个概念，只有电压随时间的
+变化。所以按名字找命令总线 + 按编码表解码，编码表不给就用 DFI 风格默认值。
+解不出来认识的值会被计成 `undecoded_values` 并打印出来，**绝不静默丢弃**——
+静默丢命令会让合规检查变成假 PASS，这是这个文件里最不能妥协的一条。
+
+实测：同一份合法 trace 从 CSV / VCD / 模拟器文本三条路进来，解出的事件序列
+逐条相同（tests/test_readers_three_formats_agree）。一份注入了 tRCD 违规的
+VCD，只有 VCD 这条路能抓到它，且退出码为 1。
+
 ## 三道门
 
     positive   合规输入必须零违规                 ——有假阳性，检查器就没有信用
@@ -59,7 +92,7 @@ HBM 国产化缺的不是又一个控制器 RTL，是**能被别人拿去验收�
     掩模（真实 sky130 GDS：agentic-eda/phys/adder8/adder8.gds，met1）
       正例   合成版图零违规
       负例   4/4 条规则被最小反例点亮
-      实跑   610 个图形 -> 2.1 秒，156 条宽度违规、44 条间距违规
+      实跑   610 个图形 -> 2.1 秒，156 条宽度违规、44 条间距违规、294 条面积违规
       一条真违规：(100nm x 85nm) 的矩形，met1 最小宽度 140nm
 
     解析器验证：40nm 宽的矩形量出来 39.99nm，8nm 的量出 8.00nm。
@@ -106,7 +139,10 @@ HBM3
     siliconcheck/mask.py         掩模四条规则 + 栅格定位/精确确认
     siliconcheck/maskneg.py      每条掩模规则一个最小反例
     siliconcheck/maskparams.py   掩模规则表，--strip-rules 强制外部提供规则书
-    siliconcheck/audit.py        统一入口，两个领域 + 跨领域证据分级
+    siliconcheck/readers.py      VCD / CSV / ramulator2 / DRAMsim3 -> 命令流
+    siliconcheck/cli.py          siliconcheck trace|mask|selftest，退出码当门
+    siliconcheck/sarif.py        违规 -> SARIF 2.1.0，可直接进 GitHub code scanning
+    siliconcheck/audit.py        两个领域 + 跨领域证据分级（给人看的报告）
 
 纯标准库，无依赖。CI 只要一个 python。
 
@@ -119,7 +155,7 @@ HBM3
    而不是把 sky130 的数值当默认。
 4. 掩模：反向输出 —— 不只说"哪条违规"，而是"把这块改宽 12nm 就合规"，
    这是版图工程师真正要的东西。
-5. 两个领域共用的：把 violation 输出成 SARIF，能直接进 GitHub code scanning。
+5. 已完成：SARIF 输出（--sarif），可直接进 GitHub code scanning。
 
 ## 许可
 
