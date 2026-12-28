@@ -1,5 +1,10 @@
 # silicon-compliance
 
+[![ci](https://github.com/ZhangYangyi03/silicon-compliance/actions/workflows/ci.yml/badge.svg)](https://github.com/ZhangYangyi03/silicon-compliance/actions/workflows/ci.yml)
+![python](https://img.shields.io/badge/python-3.10%20%7C%203.12%20%7C%203.13-blue)
+![licence](https://img.shields.io/badge/licence-MIT-green)
+![deps](https://img.shields.io/badge/deps-none%20(stdlib%20only)-brightgreen)
+
 一个项目，两个领域，同一套验收哲学。
 
     HBM3 命令流时序合规      siliconcheck/checker.py  trace.py  negatives.py  params.py
