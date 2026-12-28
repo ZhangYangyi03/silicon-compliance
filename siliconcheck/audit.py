@@ -15,6 +15,14 @@
 """
 import argparse, json, sys
 
+# Windows 的控制台默认 cp1252，中文标题会直接 UnicodeEncodeError 把 CI 打挂。
+# 输出编码是工具的责任，不是调用方的。
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
+
 def _hbm3(args):
     from .params import load_preset, tier_census
     from .checker import Checker
